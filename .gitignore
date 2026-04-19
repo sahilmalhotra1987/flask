@@ -1,0 +1,52 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+.tox/
+.venv/
+venv/
+env/
+.env
+*.env
+
+# Coverage
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+*.lcov
+
+# pytest
+.pytest_cache/
+.cache/
+
+# mypy / pyright
+.mypy_cache/
+.pyright/
+pyrightconfig.json
+
+# ruff
+.ruff_cache/
+
+# uv
+.uv/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Phase state (runtime, not version controlled)
+.claude/phase-state/

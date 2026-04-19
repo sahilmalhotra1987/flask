@@ -1,0 +1,258 @@
+name: Phase Gates — Enforce Contribution Workflow Checklist
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize]
+
+permissions:
+  pull-requests: read
+  contents: read
+
+jobs:
+  check_phase2_completion:
+    name: Phase 2 — Pre-Coding Checklist
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify Phase 2 checklist in PR body
+        run: |
+          pr_body="${{ github.event.pull_request.body }}"
+
+          file_explainer=$(echo "$pr_body" | grep -c "\- \[x\].*file-explainer" || echo "0")
+          hotspots=$(echo "$pr_body" | grep -c "\- \[x\].*hotspots" || echo "0")
+          guide_read=$(echo "$pr_body" | grep -c "\- \[x\].*guide.*section read" || echo "0")
+          coverage=$(echo "$pr_body" | grep -c "\- \[x\].*Coverage baseline" || echo "0")
+          uvlock=$(echo "$pr_body" | grep -c "\- \[x\].*uv.lock.*confirmed" || echo "0")
+
+          # Check coverage % is actually filled in (not left as placeholder)
+          coverage_value=$(echo "$pr_body" | grep "Coverage Baseline %:" | grep -v "paste exact" || echo "")
+
+          failed=0
+
+          if [ "$file_explainer" -eq 0 ]; then
+            echo "❌ Phase 2: '/developer-workflow file-explainer' checkbox not checked"
+            failed=1
+          fi
+          if [ "$hotspots" -eq 0 ]; then
+            echo "❌ Phase 2: 'tech-debt-report/01-hotspots.md' checkbox not checked"
+            failed=1
+          fi
+          if [ "$guide_read" -eq 0 ]; then
+            echo "❌ Phase 2: 'Relevant guide/ section read' checkbox not checked"
+            failed=1
+          fi
+          if [ "$coverage" -eq 0 ]; then
+            echo "❌ Phase 2: 'Coverage baseline captured' checkbox not checked"
+            failed=1
+          fi
+          if [ "$uvlock" -eq 0 ]; then
+            echo "❌ Phase 2: 'uv.lock confirmed unmodified' checkbox not checked"
+            failed=1
+          fi
+          if [ -z "$coverage_value" ]; then
+            echo "❌ Phase 2: Coverage Baseline % not filled in — run 'python -m pytest --cov=flask -q' and paste the % value"
+            failed=1
+          fi
+
+          if [ "$failed" -eq 1 ]; then
+            echo ""
+            echo "Complete the Phase 2 checklist in the PR body before merging."
+            echo "See .github/copilot-instructions.md → Phase 2 for instructions."
+            exit 1
+          fi
+
+          echo "✅ Phase 2 Pre-Coding checklist verified"
+
+  check_phase3_completion:
+    name: Phase 3 — Code Quality Checklist
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify Phase 3 checklist in PR body
+        run: |
+          pr_body="${{ github.event.pull_request.body }}"
+
+          test_generator=$(echo "$pr_body" | grep -c "\- \[x\].*test-generator" || echo "0")
+          future_import=$(echo "$pr_body" | grep -c "\- \[x\].*from __future__" || echo "0")
+          type_annot=$(echo "$pr_body" | grep -c "\- \[x\].*Type annotations" || echo "0")
+          docstring=$(echo "$pr_body" | grep -c "\- \[x\].*docstring" || echo "0")
+          style_guide=$(echo "$pr_body" | grep -c "\- \[x\].*BACKEND-STYLE-GUIDE" || echo "0")
+          scoped=$(echo "$pr_body" | grep -c "\- \[x\].*one logical concern" || echo "0")
+          test_client=$(echo "$pr_body" | grep -c "\- \[x\].*test_client" || echo "0")
+
+          failed=0
+
+          if [ "$test_generator" -eq 0 ]; then
+            echo "❌ Phase 3: 'test-generator run — test stubs existed before implementation' not checked"
+            failed=1
+          fi
+          if [ "$future_import" -eq 0 ]; then
+            echo "❌ Phase 3: 'from __future__ import annotations' checkbox not checked"
+            failed=1
+          fi
+          if [ "$type_annot" -eq 0 ]; then
+            echo "❌ Phase 3: 'Type annotations added/updated' checkbox not checked"
+            failed=1
+          fi
+          if [ "$docstring" -eq 0 ]; then
+            echo "❌ Phase 3: 'reStructuredText docstring' checkbox not checked"
+            failed=1
+          fi
+          if [ "$style_guide" -eq 0 ]; then
+            echo "❌ Phase 3: 'BACKEND-STYLE-GUIDE.md followed' checkbox not checked"
+            failed=1
+          fi
+          if [ "$scoped" -eq 0 ]; then
+            echo "❌ Phase 3: 'Change scoped to one logical concern' checkbox not checked"
+            failed=1
+          fi
+          if [ "$test_client" -eq 0 ]; then
+            echo "❌ Phase 3: 'No app.run() — test_client() only' checkbox not checked"
+            failed=1
+          fi
+
+          if [ "$failed" -eq 1 ]; then
+            echo ""
+            echo "Complete the Phase 3 checklist in the PR body before merging."
+            echo "See .github/copilot-instructions.md → Phase 3 for instructions."
+            exit 1
+          fi
+
+          echo "✅ Phase 3 Code Quality checklist verified"
+
+  check_phase4_completion:
+    name: Phase 4 — Quality Gates Checklist
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify Phase 4 checklist in PR body
+        run: |
+          pr_body="${{ github.event.pull_request.body }}"
+
+          simplify=$(echo "$pr_body" | grep -c "\- \[x\].*simplify" || echo "0")
+          code_reviewer=$(echo "$pr_body" | grep -c "\- \[x\].*code-reviewer" || echo "0")
+          security_auditor=$(echo "$pr_body" | grep -c "\- \[x\].*security-auditor" || echo "0")
+          readiness=$(echo "$pr_body" | grep -c "\- \[x\].*contribution-readiness-checker" || echo "0")
+          commit_writer=$(echo "$pr_body" | grep -c "\- \[x\].*commit-message-writer" || echo "0")
+
+          # Check commit message is filled in (not the placeholder)
+          commit_msg=$(echo "$pr_body" | grep -A1 "Commit message:" | grep -v "paste your commit" | grep -v "Commit message:" || echo "")
+
+          failed=0
+
+          if [ "$simplify" -eq 0 ]; then
+            echo "❌ Phase 4: '/simplify' checkbox not checked"
+            failed=1
+          fi
+          if [ "$code_reviewer" -eq 0 ]; then
+            echo "❌ Phase 4: '/developer-workflow code-reviewer' checkbox not checked"
+            failed=1
+          fi
+          if [ "$security_auditor" -eq 0 ]; then
+            echo "❌ Phase 4: '/developer-workflow security-auditor' checkbox not checked"
+            failed=1
+          fi
+          if [ "$readiness" -eq 0 ]; then
+            echo "❌ Phase 4: '/contribution-readiness-checker' checkbox not checked"
+            failed=1
+          fi
+          if [ "$commit_writer" -eq 0 ]; then
+            echo "❌ Phase 4: '/developer-workflow commit-message-writer' checkbox not checked"
+            failed=1
+          fi
+
+          if [ "$failed" -eq 1 ]; then
+            echo ""
+            echo "Complete all 5 Phase 4 quality gate steps before merging."
+            echo "See .github/copilot-instructions.md → Phase 4 for instructions."
+            exit 1
+          fi
+
+          echo "✅ Phase 4 Quality Gates checklist verified"
+
+  check_phase_report:
+    name: Phase Completion Report — Present and Filled In
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify Phase Completion Report exists and is not placeholder
+        run: |
+          pr_body="${{ github.event.pull_request.body }}"
+
+          # Report section must exist
+          if ! echo "$pr_body" | grep -q "Phase Completion Report"; then
+            echo "❌ Phase Completion Report section is missing from the PR body."
+            echo "Generate the report table per the instructions in CLAUDE.md / copilot-instructions.md Phase 5."
+            exit 1
+          fi
+
+          # Must have at least some ✅ rows (not all placeholders)
+          completed_rows=$(echo "$pr_body" | grep -c "✅" || echo "0")
+          if [ "$completed_rows" -lt 3 ]; then
+            echo "❌ Phase Completion Report appears to be incomplete — fewer than 3 ✅ rows found."
+            echo "Fill in actual results for each phase step. Do not leave template placeholder rows unchanged."
+            exit 1
+          fi
+
+          # Skipped rows must have a reason (not just empty Notes column)
+          skipped_no_reason=$(echo "$pr_body" | grep "⏭️ Skipped" | grep -c "| *$" || echo "0")
+          if [ "$skipped_no_reason" -gt 0 ]; then
+            echo "❌ $skipped_no_reason skipped step(s) in the Phase Completion Report have no reason in the Notes column."
+            echo "Every skipped step requires an explanation. 'N/A' is not accepted — explain why the step did not apply."
+            exit 1
+          fi
+
+          echo "✅ Phase Completion Report present and filled in"
+
+  check_phase5_completion:
+    name: Phase 5 — Pre-PR Checklist
+    runs-on: ubuntu-latest
+    steps:
+      - name: Parse PR Body for Phase 5 Completion
+        id: check_phase5
+        run: |
+          pr_body="${{ github.event.pull_request.body }}"
+
+          change_impact_checked=$(echo "$pr_body" | grep -c "\- \[x\].*change-impact-analyzer" || echo "0")
+          pr_explainer_checked=$(echo "$pr_body" | grep -c "\- \[x\].*pr-explainer" || echo "0")
+          review_checked=$(echo "$pr_body" | grep -c "\- \[x\].*Code Review Simulation" || echo "0")
+          security_checked=$(echo "$pr_body" | grep -c "\- \[x\].*Security Review" || echo "0")
+          commit_checked=$(echo "$pr_body" | grep -c "\- \[x\].*Conventional Commits" || echo "0")
+
+          if [ "$change_impact_checked" -eq 0 ] || [ "$pr_explainer_checked" -eq 0 ] || \
+             [ "$review_checked" -eq 0 ] || [ "$security_checked" -eq 0 ] || [ "$commit_checked" -eq 0 ]; then
+            echo "PHASE5_COMPLETE=false" >> $GITHUB_OUTPUT
+          else
+            echo "PHASE5_COMPLETE=true" >> $GITHUB_OUTPUT
+          fi
+
+          if echo "$pr_body" | grep -q "Paste /change-impact-analyzer output here"; then
+            echo "HAS_IMPACT_ANALYSIS=false" >> $GITHUB_OUTPUT
+          else
+            echo "HAS_IMPACT_ANALYSIS=true" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Report Phase 5 Status
+        if: steps.check_phase5.outputs.PHASE5_COMPLETE == 'false'
+        run: |
+          echo "❌ Phase 5 Checklist Not Complete"
+          echo ""
+          echo "Required Phase 5 Steps (ALL must be checked in PR body):"
+          echo "  1. /change-impact-analyzer — Blast radius and impact analysis"
+          echo "  2. /developer-workflow pr-explainer — Risk assessment"
+          echo "  3. /review — Full maintainer review simulation"
+          echo "  4. /security-review — Security scan"
+          echo "  5. /developer-workflow commit-message-writer — Conventional Commits format"
+          echo ""
+          echo "See .github/copilot-instructions.md → Phase 5 for details."
+          exit 1
+
+      - name: Verify Impact Analysis Output Included
+        if: steps.check_phase5.outputs.HAS_IMPACT_ANALYSIS == 'false'
+        run: |
+          echo "❌ Missing Impact Analysis Output"
+          echo ""
+          echo "The /change-impact-analyzer output must be pasted in the PR body."
+          exit 1
+
+      - name: Phase 5 Complete
+        if: steps.check_phase5.outputs.PHASE5_COMPLETE == 'true' && steps.check_phase5.outputs.HAS_IMPACT_ANALYSIS == 'true'
+        run: |
+          echo "✅ Phase 5 Pre-PR Gates Verified"
+          echo "All required pre-PR skills have been executed."
