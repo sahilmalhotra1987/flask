@@ -1,0 +1,7 @@
+<form method="post" action="{{ url_for('blog.edit_comment', id=comment.id) if comment else url_for('blog.create_comment', post_id=post.id) }}">
+  <textarea name="body" rows="3" cols="60" required>{{ comment.body if comment else '' }}</textarea><br>
+  {% if comment and comment.parent_id %}
+    <input type="hidden" name="parent_id" value="{{ comment.parent_id }}">
+  {% endif %}
+  <button type="submit">{{ 'Update' if comment else 'Comment' }}</button>
+</form>
