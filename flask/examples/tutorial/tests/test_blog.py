@@ -81,3 +81,63 @@ def test_delete(client, auth, app):
         db = get_db()
         post = db.execute("SELECT * FROM post WHERE id = 1").fetchone()
         assert post is None
+
+
+# --- Comment System Tests ---
+def test_comment_create(client, auth, app):
+    auth.login()
+    client.post("/post/1/comment", data={"body": "great post!"})
+    with app.app_context():
+        comment = get_db().execute("SELECT * FROM comment WHERE post_id = 1 AND body = 'great post!' ").fetchone()
+        assert comment is not None
+        assert comment["author_id"] == 1
+        assert comment["parent_id"] is None
+
+
+@pytest.mark.parametrize("parent_id", (1, None))
+def test_comment_reply(client, auth, app, parent_id):
+    auth.login()
+    client.post("/post/1/comment", data={"body": "reply", "parent_id": parent_id})
+    with app.app_context():
+        comment = get_db().execute("SELECT * FROM comment WHERE body = 'reply' ORDER BY created DESC LIMIT 1").fetchone()
+        assert comment["parent_id"] == parent_id
+
+def test_comment_author_required(app, client, auth):
+    with app.app_context():
+        db = get_db()
+        db.execute("UPDATE comment SET author_id = 2 WHERE id = 1")
+        db.commit()
+    auth.login()
+    assert client.post("/comment/1/edit", data={"body": "x"}).status_code == 403
+    assert client.post("/comment/1/delete").status_code == 403
+
+@pytest.mark.parametrize("path", (
+    "/post/1/comment",
+    "/comment/1/edit",
+    "/comment/1/delete",
+))
+def test_comment_login_required(client, path):
+    response = client.post(path)
+    assert "/auth/login" in response.headers["Location"]
+
+def test_comment_update(client, auth, app):
+    auth.login()
+    client.post("/comment/1/edit", data={"body": "edited comment"})
+    with app.app_context():
+        comment = get_db().execute("SELECT body FROM comment WHERE id = 1").fetchone()
+        assert comment["body"] == "edited comment"
+
+def test_comment_delete(client, auth, app):
+    auth.login()
+    client.post("/comment/1/delete")
+    with app.app_context():
+        comment = get_db().execute("SELECT is_deleted FROM comment WHERE id = 1").fetchone()
+        assert comment["is_deleted"] == 1
+
+def test_comment_hide_by_post_author(app, client, auth):
+    # User 1 is post author of post 1
+    auth.login(username="test")
+    client.post("/comment/2/hide")
+    with app.app_context():
+        comment = get_db().execute("SELECT is_hidden FROM comment WHERE id = 2").fetchone()
+        assert comment["is_hidden"] == 1

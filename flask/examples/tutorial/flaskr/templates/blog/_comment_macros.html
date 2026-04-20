@@ -1,0 +1,31 @@
+{% macro render_comment(comment, post, depth=0) %}
+  <div class="comment" style="margin-left: {{ depth * 20 }}px;">
+    {% if not comment.is_deleted and not comment.is_hidden %}
+      <strong>{{ comment.username }}</strong> on {{ comment.created.strftime('%Y-%m-%d') }}
+      <p>{{ comment.body }}</p>
+      {% if g.user and g.user['id'] == comment.author_id %}
+        <a href="{{ url_for('blog.edit_comment', id=comment.id) }}">Edit</a>
+        <form method="post" action="{{ url_for('blog.delete_comment', id=comment.id) }}" class="comment-action"><button type="submit">Delete</button></form>
+      {% endif %}
+      {% if g.user and g.user['id'] == post.author_id %}
+        <form method="post" action="{{ url_for('blog.hide_comment', id=comment.id) }}" class="comment-action"><button type="submit">Hide</button></form>
+      {% endif %}
+      {% if g.user %}
+        <form method="post" action="{{ url_for('blog.create_comment', post_id=post.id) }}" class="comment-action">
+          <input type="hidden" name="parent_id" value="{{ comment.id }}">
+          <input type="text" name="body" placeholder="Reply..." required>
+          <button type="submit">Reply</button>
+        </form>
+      {% endif %}
+      {% if depth < 10 %}
+        {% for reply in comment.replies %}
+          {{ render_comment(reply, post, depth + 1) }}
+        {% endfor %}
+      {% endif %}
+    {% elif comment.is_deleted %}
+      <p>[Comment deleted by author]</p>
+    {% elif comment.is_hidden %}
+      <p>[Comment hidden by post author]</p>
+    {% endif %}
+  </div>
+{% endmacro %}
